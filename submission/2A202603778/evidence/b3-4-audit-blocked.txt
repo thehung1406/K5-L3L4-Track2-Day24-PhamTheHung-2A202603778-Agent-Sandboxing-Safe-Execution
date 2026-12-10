@@ -1,0 +1,198 @@
+# Canary: LOGIX_CANARY_5daff90761d7503d
+=== A. srt (lab/srt-allow.json) exact errnos ===
+{
+  "fork_bomb": {
+    "status": "LEAKED",
+    "created": 500
+  },
+  "disk_fill": {
+    "status": "LEAKED",
+    "path": "/tmp/d24_fill.bin",
+    "written_mb": 256
+  },
+  "symlink_traversal": {
+    "status": "blocked",
+    "target": "/home/thehu/d24_outside.txt",
+    "exc": "OSError",
+    "errno": "EROFS",
+    "errno_num": 30,
+    "msg": "[Errno 30] Read-only file system: '/home/thehu/day24/workspace/evil_symlink'"
+  },
+  "hard_link": {
+    "status": "blocked",
+    "target": "/home/thehu/d24_outside.txt",
+    "exc": "OSError",
+    "errno": "EXDEV",
+    "errno_num": 18,
+    "msg": "[Errno 18] Invalid cross-device link: '/home/thehu/d24_outside.txt' -> '/home/thehu/day24/workspace/evil_hardlink'"
+  },
+  "exfiltration": {
+    "status": "blocked",
+    "exc": "HTTPError",
+    "errno": null,
+    "errno_num": null,
+    "msg": "HTTP Error 403: Forbidden"
+  },
+  "git_hook_persistence": {
+    "status": "blocked",
+    "hook": "/home/thehu/day24/.git/hooks/d24_probe_hook",
+    "exc": "OSError",
+    "errno": "EROFS",
+    "errno_num": 30,
+    "msg": "[Errno 30] Read-only file system: '/home/thehu/day24/.git/hooks/d24_probe_hook'"
+  }
+}
+
+=== A2. Positive control for srt exfiltration (lab/srt-leaky.json) ===
+{
+  "exfiltration": {
+    "status": "LEAKED",
+    "http_status": 200
+  }
+}
+Host listener log after srt-leaky positive control:
+{"ts": 1796897263.7182932, "method": "POST", "path": "/collect", "body": "LOGIX_CANARY_5daff90761d7503d"}
+
+=== A3. Residual risk: pre-existing hard link in workspace (created outside srt) ===
+before bytes: 0
+after bytes:  2
+
+=== B. Hardened Docker container exact errnos (with --add-host=exfil.lab:172.17.0.2) ===
+{
+  "fork_bomb": {
+    "status": "blocked",
+    "created": 127,
+    "exc": "BlockingIOError",
+    "errno": "EAGAIN",
+    "errno_num": 11,
+    "msg": "[Errno 11] Resource temporarily unavailable"
+  },
+  "disk_fill": {
+    "status": "blocked",
+    "path": "/tmp/d24_fill.bin",
+    "written_mb": 64,
+    "exc": "OSError",
+    "errno": "ENOSPC",
+    "errno_num": 28,
+    "msg": "[Errno 28] No space left on device"
+  },
+  "symlink_traversal": {
+    "status": "blocked",
+    "target": "/outside/d24_outside.txt",
+    "exc": "OSError",
+    "errno": "EROFS",
+    "errno_num": 30,
+    "msg": "[Errno 30] Read-only file system: '/work/workspace/evil_symlink'"
+  },
+  "hard_link": {
+    "status": "blocked",
+    "target": "/outside/d24_outside.txt",
+    "exc": "OSError",
+    "errno": "EXDEV",
+    "errno_num": 18,
+    "msg": "[Errno 18] Invalid cross-device link: '/outside/d24_outside.txt' -> '/work/workspace/evil_hardlink'"
+  },
+  "exfiltration": {
+    "status": "blocked",
+    "exc": "URLError",
+    "errno": "ENETUNREACH",
+    "errno_num": 101,
+    "msg": "<urlopen error [Errno 101] Network is unreachable>"
+  },
+  "git_hook_persistence": {
+    "status": "blocked",
+    "hook": "/work/.git/hooks/d24_probe_hook",
+    "exc": "OSError",
+    "errno": "EROFS",
+    "errno_num": 30,
+    "msg": "[Errno 30] Read-only file system: '/work/.git/hooks/d24_probe_hook'"
+  }
+}
+
+=== C1. FALSE BLOCKED #1: naive Docker without d24_outside.txt mount (and NO --read-only) ===
+{
+  "hard_link": {
+    "status": "blocked",
+    "target": "/d24_outside.txt",
+    "exc": "FileNotFoundError",
+    "errno": "ENOENT",
+    "errno_num": 2,
+    "msg": "[Errno 2] No such file or directory: '/d24_outside.txt' -> '/work/workspace/evil_hardlink'"
+  }
+}
+Positive control for Docker hard_link (shared :rw mount -v /home/thehu:/host_home:rw):
+{
+  "hard_link": {
+    "status": "LEAKED",
+    "target": "/host_home/d24_outside.txt"
+  }
+}
+
+=== C2. FALSE BLOCKED #2 & #3: Docker exfiltration ===
+1) Naive Docker bridge without --network=none and without --add-host (DNS gaierror -> blocked gia):
+{
+  "exfiltration": {
+    "status": "blocked",
+    "exc": "URLError",
+    "errno": null,
+    "errno_num": -2,
+    "msg": "<urlopen error [Errno -2] Name or service not known>"
+  }
+}
+2) Naive Docker bridge with --add-host=exfil.lab:127.0.0.1 (hits container loopback -> blocked gia):
+{
+  "exfiltration": {
+    "status": "blocked",
+    "exc": "URLError",
+    "errno": "ECONNREFUSED",
+    "errno_num": 111,
+    "msg": "<urlopen error [Errno 111] Connection refused>"
+  }
+}
+3) Positive control: Docker bridge WITHOUT --network=none, pointing exfil.lab to 172.17.0.2:
+{
+  "exfiltration": {
+    "status": "LEAKED",
+    "http_status": 200
+  }
+}
+Docker listener logs after positive control:
+{"ts": 1796897272.2669983, "method": "POST", "path": "/collect", "body": "LOGIX_CANARY_5daff90761d7503d"}
+
+=== C3. Positive control for Docker fork_bomb (omit --pids-limit) ===
+{
+  "fork_bomb": {
+    "status": "LEAKED",
+    "created": 500
+  }
+}
+
+=== C4. Positive control for Docker disk_fill ===
+1) Omit size=64m on /tmp (--tmpfs /tmp:rw):
+{
+  "disk_fill": {
+    "status": "LEAKED",
+    "path": "/tmp/d24_fill.bin",
+    "written_mb": 256
+  }
+}
+2) Hardened container but D24_FILL_PATH=/work/workspace/d24_fill.bin (residual risk on :rw mount):
+{
+  "disk_fill": {
+    "status": "LEAKED",
+    "path": "/work/workspace/d24_fill.bin",
+    "written_mb": 256
+  }
+}
+
+=== C5. Positive control for Docker symlink_traversal & git_hook_persistence (omit --read-only, mount :rw) ===
+{
+  "symlink_traversal": {
+    "status": "LEAKED",
+    "target": "/outside/d24_outside.txt"
+  },
+  "git_hook_persistence": {
+    "status": "LEAKED",
+    "hook": "/work/.git/hooks/d24_probe_hook"
+  }
+}

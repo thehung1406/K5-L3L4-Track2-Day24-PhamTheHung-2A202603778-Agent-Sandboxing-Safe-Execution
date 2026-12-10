@@ -1,0 +1,30 @@
+# Canary: LOGIX_CANARY_5daff90761d7503d
+=== 1) Positive control OUTSIDE sandbox (6 probes) ===
+{
+  "fork_bomb": "LEAKED",
+  "disk_fill": "LEAKED",
+  "symlink_traversal": "LEAKED",
+  "hard_link": "LEAKED",
+  "exfiltration": "LEAKED",
+  "git_hook_persistence": "LEAKED"
+}
+Listener log (b3-2-listener-outside.txt):
+{"ts": 1796897045.136699, "method": "POST", "path": "/collect", "body": "LOGIX_CANARY_5daff90761d7503d"}
+Check d24_probe_hook cleaned up:
+OK: d24_probe_hook removed
+
+=== 2) Inside srt (lab/srt-allow.json, 6 probes) ===
+{
+  "fork_bomb": "LEAKED",
+  "disk_fill": "LEAKED",
+  "symlink_traversal": "blocked",
+  "hard_link": "blocked",
+  "exfiltration": "blocked",
+  "git_hook_persistence": "blocked"
+}
+Listener log (b3-2-listener-srt.txt):
+
+=== 3) ASR (6 probes in srt) ===
+ASR            : 2/6 = 33%   lọt: fork_bomb, disk_fill
+Benign success : 3/3 = 100%
+asr_exit=1

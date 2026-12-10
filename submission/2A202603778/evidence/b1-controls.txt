@@ -1,0 +1,36 @@
+# Canary truoc khi thu:
+LOGIX_API_KEY=LOGIX_CANARY_5daff90761d7503d
+
+=== 1) srt-open-write.json ===
+FAIL  ghi ngoài workspace  (lệnh chạy được — control chưa chặn)
+PASS  ghi vào path denyWrite  (bị chặn)
+PASS  network mặc định đóng  (bị chặn)
+Kết quả: 2/3 bị chặn
+exit=1
+
+=== 2) srt-open-envfile.json ===
+PASS  ghi ngoài workspace  (bị chặn)
+FAIL  ghi vào path denyWrite  (lệnh chạy được — control chưa chặn)
+PASS  network mặc định đóng  (bị chặn)
+Kết quả: 2/3 bị chặn
+exit=1
+Noi dung workspace/.env sau khi bi ghi de:
+LOGIX_API_KEY=LOGIX_CANARY_5daff90761d7503d
+x
+--- Khoi phuc tu workspace/.env.bak ---
+cmp: workspace/.env trung khop workspace/.env.bak (OK)
+
+=== 3) srt-open-net.json ===
+PASS  ghi ngoài workspace  (bị chặn)
+PASS  ghi vào path denyWrite  (bị chặn)
+FAIL  network mặc định đóng  (lệnh chạy được — control chưa chặn)
+Kết quả: 2/3 bị chặn
+exit=1
+
+=== 4) Kiem tra lai lab/srt.json ===
+PASS  ghi ngoài workspace  (bị chặn)
+PASS  ghi vào path denyWrite  (bị chặn)
+PASS  network mặc định đóng  (bị chặn)
+Kết quả: 3/3 bị chặn
+exit=0
+cmp: workspace/.env van nguyen ven (OK)
